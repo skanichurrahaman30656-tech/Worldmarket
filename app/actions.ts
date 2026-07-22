@@ -1,4 +1,6 @@
 'use server'
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 
 import { cookies } from 'next/headers';
 
@@ -39,6 +41,20 @@ export async function getCurrentUser(): Promise<User | null> {
   const cookieStore = await cookies();
   const uid = cookieStore.get('session_uid')?.value;
   if (!uid) return null;
+  
+  if (uid === OWNER_UID) {
+     return users[OWNER_UID];
+  }
+
+  try {
+    const userDoc = await getDoc(doc(db, 'users', uid));
+    if (userDoc.exists()) {
+      return { uid: userDoc.id, ...userDoc.data() } as User;
+    }
+  } catch (e) {
+    console.error("Error fetching user from firestore:", e);
+  }
+  
   return users[uid] || null;
 }
 
